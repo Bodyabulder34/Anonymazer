@@ -75,3 +75,26 @@ export async function getAsyncJobStatus(
 
   return result;
 }
+
+export async function anonymizeDocx(file: File, token: string): Promise<Blob> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_URL}/Anonymization/docx`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+    });
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => null);
+
+        throw new Error(
+            error?.error || error?.message || 'Не удалось обработать Word-файл.'
+        );
+    }
+
+    return await response.blob();
+}

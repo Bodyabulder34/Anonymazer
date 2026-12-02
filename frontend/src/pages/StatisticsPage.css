@@ -1,0 +1,120 @@
+﻿
+.statistics-page {
+    min-height: calc(100vh - 80px);
+    padding: 50px 24px;
+    background: #FCFFFF;
+}
+
+.statistics-container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.statistics-heading {
+    margin-bottom: 35px;
+}
+
+    .statistics-heading h1 {
+        color: #173B50;
+        font-size: 32px;
+        margin-bottom: 10px;
+    }
+
+    .statistics-heading p {
+        color: #71818B;
+        font-size: 16px;
+    }
+
+.statistics-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    margin-bottom: 35px;
+}
+
+.statistics-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px;
+    background: white;
+    border: 1px solid #E5EEF2;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(23, 59, 80, 0.05);
+}
+
+    .statistics-card span {
+        color: #71818B;
+        font-size: 15px;
+    }
+
+    .statistics-card strong {
+        color: #0593C6;
+        font-size: 34px;
+    }
+
+    .statistics-card .statistics-date {
+        font-size: 17px;
+        line-height: 1.5;
+    }
+
+.statistics-detected {
+    padding: 28px;
+    background: white;
+    border: 1px solid #E5EEF2;
+    border-radius: 16px;
+}
+
+    .statistics-detected h2 {
+        margin-bottom: 22px;
+        color: #173B50;
+        font-size: 22px;
+    }
+
+.statistics-detected-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+.statistics-detected-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    background: #F2FAFC;
+    border-radius: 10px;
+    color: #385568;
+}
+
+    .statistics-detected-item strong {
+        color: #0593C6;
+        font-size: 18px;
+    }
+
+.statistics-message,
+.statistics-error {
+    padding: 20px;
+    border-radius: 12px;
+    background: #F2FAFC;
+    color: #385568;
+}
+
+.statistics-error {
+    color: #B42318;
+    background: #FEF3F2;
+}
+
+@media (max-width: 750px) {
+    .statistics-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .statistics-detected-list {
+        grid-template-columns: 1fr;
+    }
+
+    .statistics-heading h1 {
+        font-size: 26px;
+    }
+}

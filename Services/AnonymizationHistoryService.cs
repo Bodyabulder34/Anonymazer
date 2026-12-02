@@ -57,4 +57,39 @@ public class AnonymizationHistoryService
             TotalPages = (int)Math.Ceiling((double)totalCount / pageSize)
         };
     }
+
+    public async Task<UserStatisticsResponse> GetUserStatisticsAsync(int userId)
+    {
+        var history = await _dbContext.AnonymizationHistory
+            .AsNoTracking()
+            .Where(item => item.UserId == userId)
+            .ToListAsync();
+
+        var detectedCounts = new Dictionary<string, int>();
+
+        foreach (var item in history)
+        {
+            foreach (var detection in item.DetectedCounts)
+            {
+                if (!detectedCounts.ContainsKey(detection.Key))
+                    detectedCounts[detection.Key] = 0;
+
+                detectedCounts[detection.Key] += detection.Value;
+            }
+        }
+
+        var thirtyDaysAgo = DateTime.UtcNow.AddDays(-30);
+
+        return new UserStatisticsResponse
+        {
+            TotalRequests = history.Count,
+            RequestsLast30Days = history.Count(
+                item => item.CreatedAt >= thirtyDaysAgo),
+            LastAnonymization = history
+                .Select(item => (DateTime?)item.CreatedAt)
+                .Max(),
+            DetectedDataCounts = detectedCounts
+        };
+    }
+
 }

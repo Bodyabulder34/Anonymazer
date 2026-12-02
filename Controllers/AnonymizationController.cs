@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using Anonymazer.Models;
 using Anonymazer.Services;
+using DocumentFormat.OpenXml.Packaging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -18,20 +19,23 @@ public class AnonymizationController : ControllerBase
     private readonly AnonymizationHistoryService _historyService;
     private readonly AnonymizationJobService _jobService;
     private readonly RabbitMqProducer _rabbitMqProducer;
+    private readonly DocxAnonymizationService _docxAnonymizationService;
 
     public AnonymizationController(
         AnonymizationService anonymizationService,
         AnonymizationHistoryService historyService,
         AnonymizationJobService jobService,
-        RabbitMqProducer rabbitMqProducer)
+        RabbitMqProducer rabbitMqProducer,
+        DocxAnonymizationService docxAnonymizationService)
     {
         _anonymizationService = anonymizationService;
         _historyService = historyService;
         _jobService = jobService;
         _rabbitMqProducer = rabbitMqProducer;
+        _docxAnonymizationService = docxAnonymizationService;
     }
 
-    // Синхронная анонимизация
+    // Синхронная анонимизация текста
     [HttpPost]
     public async Task<ActionResult<AnonymizationResponse>> Anonymize(
         [FromBody] AnonymizationRequest request)
@@ -57,6 +61,81 @@ public class AnonymizationController : ControllerBase
         await _historyService.SaveAsync(result, userId);
 
         return Ok(result);
+    }
+
+    // Анонимизация Word-документа
+    [HttpPost("docx")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(11 * 1024 * 1024)]
+    public async Task<IActionResult> AnonymizeDocx(
+    IFormFile? file)
+    {
+        const long maxFileSize = 10 * 1024 * 1024;
+
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new
+            {
+                error = "Выберите файл Word."
+            });
+        }
+
+        if (file.Length > maxFileSize)
+        {
+            return BadRequest(new
+            {
+                error = "Размер файла не должен превышать 10 МБ."
+            });
+        }
+
+        if (!Path.GetExtension(file.FileName)
+            .Equals(".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new
+            {
+                error = "Поддерживаются только файлы DOCX."
+            });
+        }
+
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        await using var memoryStream = new MemoryStream();
+
+        await file.CopyToAsync(memoryStream);
+
+        try
+        {
+            var processed = await _docxAnonymizationService
+                .AnonymizeAsync(memoryStream.ToArray());
+
+            await _historyService.SaveAsync(
+                processed.Result,
+                userId);
+
+            return File(
+                processed.File,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "anonymized.docx");
+        }
+        catch (OpenXmlPackageException)
+        {
+            return BadRequest(new
+            {
+                error = "Файл повреждён или не является корректным документом Word."
+            });
+        }
+        catch (InvalidDataException)
+        {
+            return BadRequest(new
+            {
+                error = "Не удалось прочитать содержимое DOCX-файла."
+            });
+        }
     }
 
     // Асинхронная анонимизация через RabbitMQ
@@ -98,6 +177,7 @@ public class AnonymizationController : ControllerBase
         });
     }
 
+    // Получение статуса асинхронного задания
     [HttpGet("jobs/{jobId:guid}")]
     public async Task<IActionResult> GetJobStatus(Guid jobId)
     {
@@ -156,5 +236,22 @@ public class AnonymizationController : ControllerBase
             pageSize);
 
         return Ok(history);
+    }
+
+    // Статистика анонимизации пользователя
+    [HttpGet("statistics")]
+    public async Task<ActionResult<UserStatisticsResponse>> GetUserStatistics()
+    {
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var statistics = await _historyService
+            .GetUserStatisticsAsync(userId);
+
+        return Ok(statistics);
     }
 }

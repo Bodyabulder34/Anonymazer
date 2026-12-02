@@ -12,6 +12,10 @@ import HomePage from './pages/HomePage';
 import AnonymizationPage from './pages/AnonymizationPage';
 import HistoryPage from './pages/HistoryPage';
 
+import StatisticsPage from './pages/StatisticsPage';
+
+import ProfilePage from './pages/ProfilePage';
+
 function App() {
   return (
     <BrowserRouter>
@@ -26,7 +30,10 @@ function App() {
 
             <Route element={<ProtectedRoute />}>
   <Route path="/anonymize" element={<AnonymizationPage />} />
-    <Route path="/history" element={<HistoryPage />} />
+                          <Route path="/history" element={<HistoryPage />} />
+                          <Route path="/statistics" element={<StatisticsPage />} />
+                          <Route path="/profile" element={<ProfilePage />} />
+
 </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -47,6 +47,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddDataDetectors();
 
 builder.Services.AddScoped<AnonymizationService>();
+builder.Services.AddScoped<DocxAnonymizationService>();
 builder.Services.AddScoped<AnonymizationHistoryService>();
 
 builder.Services.AddScoped<RabbitMqProducer>();

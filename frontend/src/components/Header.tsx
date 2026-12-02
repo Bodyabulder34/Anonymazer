@@ -34,6 +34,14 @@ function Header() {
                 История
               </NavLink>
 
+                          <NavLink to="/statistics">
+                              Статистика
+                          </NavLink>
+
+                          <NavLink to="/profile">
+                              Профиль
+                          </NavLink>
+
               <span className="user-name">
                 {user.username}
               </span>
