@@ -74,7 +74,9 @@ public class Worker(
 
                 // Выполняем анонимизацию
                 var result = await anonymizationService
-                    .AnonymizeWithStatisticsAsync(message.Text);
+    .AnonymizeWithStatisticsAsync(
+        message.Text,
+        message.EnabledDetectors);
 
                 // Сохраняем результат в историю
                 await historyService.SaveAsync(

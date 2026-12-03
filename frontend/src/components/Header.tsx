@@ -42,6 +42,10 @@ function Header() {
                               Профиль
                           </NavLink>
 
+                          <NavLink to="/detector-settings">
+                              Настройки
+                          </NavLink>
+
               <span className="user-name">
                 {user.username}
               </span>

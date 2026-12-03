@@ -13,6 +13,16 @@ public class User
 
     public string Role { get; set; } = "User";
 
+    public List<string> EnabledDetectors { get; set; } = new()
+{
+    "EMAIL",
+    "PHONE",
+    "PASSPORT",
+    "SNILS",
+    "INN",
+    "FULL_NAME",
+    "BANK_CARD"
+};
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<AnonymizationHistory> AnonymizationHistory { get; set; }

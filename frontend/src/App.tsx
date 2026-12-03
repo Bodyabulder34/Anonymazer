@@ -16,6 +16,7 @@ import StatisticsPage from './pages/StatisticsPage';
 
 import ProfilePage from './pages/ProfilePage';
 
+import DetectorSettingsPage from './pages/DetectorSettingsPage';
 function App() {
   return (
     <BrowserRouter>
@@ -33,7 +34,7 @@ function App() {
                           <Route path="/history" element={<HistoryPage />} />
                           <Route path="/statistics" element={<StatisticsPage />} />
                           <Route path="/profile" element={<ProfilePage />} />
-
+                          <Route path="/detector-settings" element={<DetectorSettingsPage />} />
 </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />

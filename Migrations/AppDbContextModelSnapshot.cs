@@ -104,6 +104,12 @@ namespace Anonymazer.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("EnabledDetectors")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[\"EMAIL\",\"PHONE\",\"PASSPORT\",\"SNILS\",\"INN\",\"FULL_NAME\",\"BANK_CARD\"]'::jsonb");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");

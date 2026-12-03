@@ -6,7 +6,8 @@ using DocumentFormat.OpenXml.Packaging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-
+using Anonymazer.Data;
+using Microsoft.EntityFrameworkCore;
 namespace Anonymazer.Controllers;
 
 [ApiController]
@@ -20,19 +21,22 @@ public class AnonymizationController : ControllerBase
     private readonly AnonymizationJobService _jobService;
     private readonly RabbitMqProducer _rabbitMqProducer;
     private readonly DocxAnonymizationService _docxAnonymizationService;
+    private readonly AppDbContext _dbContext;
 
     public AnonymizationController(
-        AnonymizationService anonymizationService,
-        AnonymizationHistoryService historyService,
-        AnonymizationJobService jobService,
-        RabbitMqProducer rabbitMqProducer,
-        DocxAnonymizationService docxAnonymizationService)
+    AnonymizationService anonymizationService,
+    AnonymizationHistoryService historyService,
+    AnonymizationJobService jobService,
+    RabbitMqProducer rabbitMqProducer,
+    DocxAnonymizationService docxAnonymizationService,
+    AppDbContext dbContext)
     {
         _anonymizationService = anonymizationService;
         _historyService = historyService;
         _jobService = jobService;
         _rabbitMqProducer = rabbitMqProducer;
         _docxAnonymizationService = docxAnonymizationService;
+        _dbContext = dbContext;
     }
 
     // Синхронная анонимизация текста
@@ -55,8 +59,22 @@ public class AnonymizationController : ControllerBase
             return Unauthorized();
         }
 
+        var user = await _dbContext.Users
+    .AsNoTracking()
+    .FirstOrDefaultAsync(user => user.Id == userId);
+
+        if (user == null)
+        {
+            return NotFound(new
+            {
+                error = "Пользователь не найден."
+            });
+        }
+
         var result = await _anonymizationService
-            .AnonymizeWithStatisticsAsync(request.Text);
+            .AnonymizeWithStatisticsAsync(
+                request.Text,
+                user.EnabledDetectors);
 
         await _historyService.SaveAsync(result, userId);
 
@@ -104,6 +122,18 @@ public class AnonymizationController : ControllerBase
             return Unauthorized();
         }
 
+        var user = await _dbContext.Users
+    .AsNoTracking()
+    .FirstOrDefaultAsync(user => user.Id == userId);
+
+        if (user == null)
+        {
+            return NotFound(new
+            {
+                error = "Пользователь не найден."
+            });
+        }
+
         await using var memoryStream = new MemoryStream();
 
         await file.CopyToAsync(memoryStream);
@@ -111,7 +141,9 @@ public class AnonymizationController : ControllerBase
         try
         {
             var processed = await _docxAnonymizationService
-                .AnonymizeAsync(memoryStream.ToArray());
+    .AnonymizeAsync(
+        memoryStream.ToArray(),
+        user.EnabledDetectors);
 
             await _historyService.SaveAsync(
                 processed.Result,
@@ -158,13 +190,26 @@ public class AnonymizationController : ControllerBase
             return Unauthorized();
         }
 
+        var user = await _dbContext.Users
+    .AsNoTracking()
+    .FirstOrDefaultAsync(user => user.Id == userId);
+
+        if (user == null)
+        {
+            return NotFound(new
+            {
+                error = "Пользователь не найден."
+            });
+        }
+
         var job = await _jobService.CreateAsync(userId, request.Text);
 
         var message = new AnonymizationMessage
         {
             JobId = job.Id,
             UserId = userId,
-            Text = request.Text
+            Text = request.Text,
+            EnabledDetectors = user.EnabledDetectors.ToList()
         };
 
         await _rabbitMqProducer.PublishAsync(message);

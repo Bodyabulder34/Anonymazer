@@ -18,11 +18,13 @@ public class DocxAnonymizationService
     }
 
     public async Task<(byte[] File, AnonymizationResponse Result)>
-        AnonymizeAsync(byte[] fileBytes)
+        AnonymizeAsync(
+            byte[] fileBytes,
+            IEnumerable<string>? enabledDetectors = null)
     {
         using var stream = new MemoryStream();
         stream.Write(fileBytes, 0, fileBytes.Length);
-        stream.Position = 0;    
+        stream.Position = 0;
 
         var originalText = new StringBuilder();
         var anonymizedText = new StringBuilder();
@@ -42,7 +44,8 @@ public class DocxAnonymizationService
                 mainDocument,
                 originalText,
                 anonymizedText,
-                detectedCounts);
+                detectedCounts,
+                enabledDetectors);
 
             foreach (var header in mainPart.HeaderParts)
             {
@@ -52,7 +55,8 @@ public class DocxAnonymizationService
                         headerRoot,
                         originalText,
                         anonymizedText,
-                        detectedCounts);
+                        detectedCounts,
+                        enabledDetectors);
 
                     headerRoot.Save();
                 }
@@ -66,7 +70,8 @@ public class DocxAnonymizationService
                         footerRoot,
                         originalText,
                         anonymizedText,
-                        detectedCounts);
+                        detectedCounts,
+                        enabledDetectors);
 
                     footerRoot.Save();
                 }
@@ -78,7 +83,8 @@ public class DocxAnonymizationService
                     footnotes,
                     originalText,
                     anonymizedText,
-                    detectedCounts);
+                    detectedCounts,
+                    enabledDetectors);
 
                 footnotes.Save();
             }
@@ -89,7 +95,8 @@ public class DocxAnonymizationService
                     endnotes,
                     originalText,
                     anonymizedText,
-                    detectedCounts);
+                    detectedCounts,
+                    enabledDetectors);
 
                 endnotes.Save();
             }
@@ -107,12 +114,12 @@ public class DocxAnonymizationService
         return (stream.ToArray(), result);
     }
 
-
     private async Task ProcessRootAsync(
         OpenXmlElement root,
         StringBuilder originalText,
         StringBuilder anonymizedText,
-        Dictionary<string, int> detectedCounts)
+        Dictionary<string, int> detectedCounts,
+        IEnumerable<string>? enabledDetectors)
     {
         foreach (var paragraph in root.Descendants<Paragraph>())
         {
@@ -130,10 +137,13 @@ public class DocxAnonymizationService
                     segmentTexts.Select(element => element.Text));
 
                 var result = await _anonymizationService
-                    .AnonymizeWithStatisticsAsync(segmentText);
+                    .AnonymizeWithStatisticsAsync(
+                        segmentText,
+                        enabledDetectors);
 
                 segmentTexts[0].Text = result.AnonymizedText;
-                segmentTexts[0].Space = SpaceProcessingModeValues.Preserve;
+                segmentTexts[0].Space =
+                    SpaceProcessingModeValues.Preserve;
 
                 for (var i = 1; i < segmentTexts.Count; i++)
                 {
@@ -188,5 +198,4 @@ public class DocxAnonymizationService
             anonymizedText.Append(paragraphAnonymized);
         }
     }
-
 }

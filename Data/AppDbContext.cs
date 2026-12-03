@@ -25,7 +25,28 @@ public class AppDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        var enabledDetectorsProperty = modelBuilder.Entity<User>()
+    .Property(user => user.EnabledDetectors);
 
+        enabledDetectorsProperty
+            .HasConversion(
+                value => JsonSerializer.Serialize(
+                    value, (JsonSerializerOptions?)null),
+                value => JsonSerializer.Deserialize<List<string>>(
+                    value, (JsonSerializerOptions?)null) ?? new List<string>())
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql(
+                "'[\"EMAIL\",\"PHONE\",\"PASSPORT\",\"SNILS\",\"INN\",\"FULL_NAME\",\"BANK_CARD\"]'::jsonb");
+
+        enabledDetectorsProperty.Metadata.SetValueComparer(
+            new ValueComparer<List<string>>(
+                (left, right) => left!.SequenceEqual(right!),
+                value => value.Aggregate(
+                    0,
+                    (hash, item) => HashCode.Combine(hash, item.GetHashCode())),
+                value => value.ToList()
+            )
+        );
         modelBuilder.Entity<User>()
     .HasIndex(user => user.Username)
     .IsUnique();
