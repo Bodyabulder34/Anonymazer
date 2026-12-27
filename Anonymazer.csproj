@@ -23,6 +23,11 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <TypeScriptCompile Include="frontend\src\pages\DetectorSettingsPage.tsx" />
+    <TypeScriptCompile Include="frontend\src\services\detectorSettingsService.ts" />
+  </ItemGroup>
+
 
 
 	<PropertyGroup>
